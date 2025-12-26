@@ -1,0 +1,383 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Explorer - Secure</title>
+    <style>
+        /* All existing styles preserved */
+        body, html { margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; height: 100%; overflow: hidden; }
+        .screen { display: none; height: 100vh; width: 100%; flex-direction: column; justify-content: center; align-items: center; text-align: center; background-size: cover; background-position: center; transition: background 0.5s ease; }
+        .active { display: flex; }
+        #homepage { background-image: linear-gradient(rgba(19, 3, 3, 0.5), rgba(91, 208, 216, 0.5)), url('c9cbed045c4e7b49ea30779bd50732a1.jpg'); }
+        #resultsPage { background-image: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('photo_2025-12-23_22-37-31.jpg'); }
+        
+        #placesPage { background-size: cover; background-position: center; overflow-y: auto; display: none; padding: 20px 0; }
+        #placesPage.active { display: flex; }
+        .places-container { width: 90%; max-width: 1000px; height: 80vh; overflow-y: auto; background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-radius: 20px; padding: 20px; color: white; margin-top: 20px; }
+        
+        .category-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 20px; width: 100%; }
+        .cat-btn { background: rgba(255,255,255,0.2); border: 1px solid white; color: white; padding: 20px; border-radius: 15px; cursor: pointer; font-weight: bold; font-size: 1.1rem; }
+        .cat-btn:hover { background: #4285F4; border-color: #4285F4; }
+
+        .place-card { background: white; color: #333; border-radius: 15px; margin-bottom: 20px; display: flex; text-align: left; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2); position: relative; }
+        .place-card img { width: 200px; height: 150px; object-fit: cover; }
+        .place-details { padding: 15px; flex: 1; }
+        .place-details h3 { margin: 0 0 10px 0; color: #012B0C; }
+
+        /* NEW: Save Star Style */
+        .save-btn { position: absolute; top: 10px; right: 10px; background: rgba(227, 227, 227, 0.9); border: none; border-radius: 50%; width: 40px; height: 40px; cursor: pointer; font-size: 1.2rem; display: none; transition: 0.2s; box-shadow: 0 2px 5px rgba(107, 215, 168, 0.2); }
+        .save-btn.saved { background: #FFD700; color: white; }
+
+        /* NEW: Favorites Dropdown/Panel on Homepage */
+        #favSection { display: none; margin-top: 15px; background: rgba(0, 0, 0, 0.4); padding: 15px; border-radius: 15px; width: 100%; max-width: 400px; text-align: left; border: 1px solid rgba(255,255,255,0.2); }
+        .fav-list-item { display: flex; justify-content: space-between; align-items: center; color: white; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .fav-link { cursor: pointer; text-decoration: underline; color: #FFD700; flex: 1; margin-right: 10px; }
+        .remove-fav { cursor: pointer; color: #d31531; font-weight: bold; font-size: 0.8rem; }
+
+
+        .nav-icons { position: absolute; top: 20px; right: 30px; z-index: 100; }
+        button { padding: 10px 25px; margin: 5px; cursor: pointer; border-radius: 25px; border: 1px solid white; transition: 0.3s; }
+        .primary-btn { background: #4285F4; color: white; border: none; }
+        .secondary-btn { background: rgba(255,255,255,0.2); color: white; }
+        .search-container { width: 80%; max-width: 600px; display: flex; flex-direction: column; align-items: center; }
+        input { width: 100%; padding: 15px; border-radius: 30px; border: 1px solid #ddd; font-size: 1rem; margin-bottom: 15px; box-sizing: border-box; }
+        .form-box { background: white; padding: 40px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); width: 350px; }
+    </style>
+</head>
+<body>
+    
+    <div id="homepage" class="screen active">
+        <div class="nav-icons">
+            <span id="userGreeting" style="color: white; margin-right: 10px;"></span>
+            <button class="secondary-btn" id="loginNav" onclick="showScreen('loginPage')">Log In</button>
+            <button class="secondary-btn" id="signupNav" onclick="showScreen('signupPage')">Sign Up</button>
+            <button class="secondary-btn" id="logoutBtn" style="display:none;" onclick="handleLogout()">Log Out</button>
+        </div>
+        <div class="search-container">
+            <h1 style="color: white; font-size: 2.5rem;">Explore the Shan State</h1>
+            <input type="text" id="mainSearch" placeholder="Enter Kalaw, Taunggyi, or Inle..." onkeypress="handleSearch(event)">
+            
+            <div id="favSection">
+                <h4 style="margin: 0 0 10px 0; color: white; border-bottom: 1px solid white;">⭐️ My Favorites</h4>
+                <div id="favContainer"></div>
+            </div>
+        </div>
+        <button class="secondary-btn" style="position: fixed; bottom: 20px; right: 20px; background-color:#012B0C;" onclick="showScreen('faqPage')">FAQ</button>
+    </div>
+
+    <div id="resultsPage" class="screen">
+        <h2 id="destinationTitle" style="color: white; font-size: 2.5rem;"></h2>
+        <div class="search-container">
+            <div class="category-grid">
+                <button class="cat-btn" onclick="openCategory('Hotels & Resorts')">🏨 Hotels & Resorts</button>
+                <button class="cat-btn" onclick="openCategory('Restaurants')">🍴 Restaurants</button>
+                <button class="cat-btn" onclick="openCategory('Places to Visit')">📍 Places to Visit</button>
+                <button class="cat-btn" onclick="openCategory('Bars & Entertainment')">🍸 Bars & Fun</button>
+            </div>
+            <br>
+            <button class="secondary-btn" onclick="showScreen('homepage')">Back to Search</button>
+        </div>
+    </div>
+
+    <div id="placesPage" class="screen">
+        <h2 id="placesTitle" style="color: white; font-size: 2rem; margin-top: 60px;"></h2>
+        <div class="places-container" id="placesList"></div>
+        <button class="primary-btn" onclick="showScreen('resultsPage')" style="margin-top: 20px;">Back to Categories</button>
+    </div>
+
+
+<div id="loginPage" class="screen" style="background-color: #f0f2f5;"><div class="form-box"><h2>Login</h2><input type="email" id="loginEmail" placeholder="Gmail"><input type="password" id="loginPassword" placeholder="Password"><button class="primary-btn" onclick="handleLogin()">Login</button><button onclick="showScreen('homepage')">Cancel</button></div></div>
+    <div id="signupPage" class="screen" style="background-color: #f0f2f5;"><div class="form-box"><h2>Sign Up</h2><input type="email" id="signupEmail" placeholder="Gmail"><input type="password" id="signupPassword" placeholder="Password"><button class="primary-btn" onclick="handleSignUp()">Sign Up</button><button onclick="showScreen('homepage')">Cancel</button></div></div>
+    
+    <div id="faqPage" class="screen" style="background-color: rgb(255, 255, 255); align-items: center;">
+        <div style="width: 80%; max-width: 600px; text-align: left; padding: 20px;">
+            <h1>Frequently Asked Questions</h1>
+            <hr>
+            <h3>How do I search for locations?</h3>
+            <p>Type any from Shan State in the main search bar and press Enter.</p>
+            <h3>Can I save my favorite places?</h3>
+            <p>Yes, once you are logged in, you can save specific hotels and resorts.</p>
+            <button class="primary-btn"  style="background-color: #4b16ac;" onclick="showScreen('homepage')">Return Home</button>
+            <button style="border: none; background-color: #29bdd1;" onclick="showScreen('homepage')">Cancel</button>
+        </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCMZJ_uxmRj0aVe8a66Ed1YgIJaugmoUCg",
+            authDomain: "omniplace2.firebaseapp.com",
+            projectId: "omniplace2",
+            storageBucket: "omniplace2.firebasestorage.app",
+            messagingSenderId: "488596029244",
+            appId: "1:488596029244:web:0a1004383e7b499174a839"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+        let lastSearch = "";
+        let currentCat = "";
+        let userFavs = []; // To track saved IDs locally for the filled star UI
+
+        const cityInfo = {
+         "kalaw": { 
+        background: "kalaw.jpg", 
+        "Hotels & Resorts": [ 
+            { name: "Kalaw Garden Lodge", phone: "09408878828", addr: "Inn Pin Village , Lwin Moe Kone , Kalaw", img: "Kalaw Garden Lodge.jpg" }, 
+            { name: "Merriment Hotel ", phone: "09898260706", addr: "Thidar street,Kalaw", img: "Merriment Hotel.jpg" }, 
+            { name: "Heritage Hotel ", phone: "09964450039", addr: "University road,Kalaw", img: "Heritage Hotel.jpg" }, 
+            { name: "Green Valley Hotel ", phone: "880087719", addr: "Nyaung Pin Street,Kalaw", img: "GreenValleyHotel.jpg" }, 
+            { name: "360 Hotel ", phone: "09450333360", addr: "128 Wingabar Lane, Kalaw", img: "360 hotel.jpg" } 
+        ], 
+
+        "Places to Visit": [
+            { name: "Fairy Land  ",phone : "09 772 041887", addr: "Kalaw ", img: "KalawFairyland.jpg" },
+            { name: "Oe Si Taung ",phone : "None ", addr: "Outside Kalaw " , img: "Oo si.jpg" },
+            { name: "A Phe Tho Chan ",phone : "None", addr: "near Kalaw", img: "daddy's sheep.jpg" },
+            { name: "Byike Taung ", phone : "None",addr: "Ti Gyik Road ", img: "Byike Mountain.jpg" },
+            { name: "Kalaw Viewpoint  ", phone : "None", addr: "Inside Kalaw", img: "kalawviewpoint.jpg" }
+        ], 
+
+        "Restaurants": [
+            { name: "Roha Korean Restaurant ", phone: "09 661 713994", addr: "No.158 , Ward8", img: "Roha Korean Restaurant.jpg" },
+            { name: "Kalaw Market ", phone: "None", addr: "Inside kalaw", img: "Kalaw Market.jpg" },
+            { name: "The Kennari Shan Tearoom", phone: "09 676 667396", addr: "Myinka Village , Kalaw Villa ", img: "The Kennari Shan Tearoom.jpg" },
+            { name: "VH cafe", phone: "09 261 392 989", addr: "Hnee Pagada St", img: "VH cafe.jpg" },
+            { name: "Maluca cafe kalaw ", phone: "09 519 4976", addr: "East Circular Road,East Bogone ", img: "Maluca cafe.jpg" },
+            { name: "Cafe Yard", phone: "09 796 838022", addr: "Kalaw", img: "Cafeyard.jpg" }
+        ],
+        "Bars & Entertainment": [
+            { name: "Hi Bar ", phone: "09 42837 0163", addr: "Behind winner hotel on kalaw road ", img: "HiBar kalaw.jpg" },
+            { name: "Bistro 29", phone: "09 4488 2318", addr: "Thida Street ", img: "Bistro bar kalaw.jpg" },
+            { name: "Unique Bar & Restaurnat ", phone: "09 428332304", addr: "Pyi Daungsu Road, Sa Khan Thar Qtr", img: "Unique bar kalaw.jpg" },
+            { name: "Bar in Kalaw ", phone: "None", addr: "in front of Kalaw Bu Tar , Ah shae myo pat St", img: "Bar In Kalaw.jpg" },
+            { name: "126 bar ", phone: "09989601478", addr: "Kalaw", img: "126 bar.jpg" }
+        ]
+    },
+    "taunggyi": {
+        background: "taunggyi1.jpg",
+        "Hotels & Resorts": [
+            { name: "Cherry Queen Hotel", phone: "09886666116", addr: "No.119, Myint Mo Street , Nyaung Phyu Sa Khan , Taunggyi", img: "CherryQueen.jpg" },
+            { name: "Hotel La Vista", phone: "09894818281", addr: "No.222,Bo Gyoke Aung San Street", img: "Hotel La Vista.jpg" },
+            { name: "Taunggyi Hotel", phone: "09941121127", addr: "Shu Mhyaw Khin Street,Thit Taw Yat", img: "TaunggyiHotel.jpg" },
+            { name: "Jasmine Taunggyi", phone: "09883347070", addr: "No.92 , Bo Gyoke Aung San Street , Lan Ma Taw", img: "Jasmine Taunggyi.jpg" },
+            { name: "Mountain Star Hotel ", phone: "09799100099", addr: "N0.64, A Shae Pat Street , Kan Shae Yat", img: "Mountain Star Hotel.jpg" },
+            { name: "Ngwe Taung View ", phone: "09880201087", addr: "Pa Dauk Street, Kyaung Gyi Su Yak", img: "Ngwe Taung View.jpg" }
+
+        ],
+        "Places to Visit": [
+            { name: "Taunggyi Vieewpoint ",phone : "None", addr: "Shwe Bhone Pwint Pagoda Road,Taunggyi", img: "Taunggyi Viewpoint.jpg" },
+            { name: "Sky View Garden",phone : "None", addr: "near the Naung Taung Monastery area" , img: "Sky View Garden.jpg" },
+            { name: "Sulamani Pagoda",phone : "None", addr: "Taunggyi Hilltop", img: "Sulamani Pagoda.jpg" },
+            { name: "Shwe Bone Pwint Pagoda", phone : "None",addr: "Shwe Bone Pwint Road ", img: "Shwe Bone Pwint.jpg" },
+            { name: "Myo Ma Market ", phone : "None", addr: "Bogyoke Aung San Street", img: "MyoMa Market.jpg" }
+        ],     
+
+        "Restaurants": [
+            { name: "Night Market  ", phone : "None", addr : "Lan Madaw Qtr ",img: "Night Market.jpg" },
+            { name: "City View Bar & Restaurant ", phone : "0 45990 88819 ", addr : "Yan Gyi Aung Street , Yay Aye Kwin Qtr ", img: "Dumpling.jpg" },
+            { name: "CQ Hotpot ",phone : "09 953 396998", addr : "No.110 Mahar Bandula ", img: "CQ Hotpot.jpg" },
+            { name: "Taunggyi Sunset  ", phone : "09 500 9473", addr : "Pan Tin", img: "Local Dishes.jpg" },
+            { name: "Aye Thar Yar Wine Garden  ", phone : "081 208 548", addr : "Htone Bo ", img: "Aye Thar Yar Wine Garden.jpg" },
+            { name: "Upper House Cafe   ",  phone : "09 898 460404", addr : "73/14 Pearl St, Yae Aye Queen Qtr ",img: "Upper House Cafe.jpg" },
+            { name: "Htoo Kel  ", phone : "09 7777 55005", addr : "Nang Thidar St ", img: "Htoo Kel.jpg" },
+            { name: "Cafe's Garden  ",  phone : "09 777 800286", addr : "B Zat Ta Wun St",img: "cafe garden.jpg" }
+        ] ,
+
+        "Bars & Entertainment": [
+            { name: "Midnight Bar ",phone : "None", addr : "Taunggyi ", img: "Midnight Bar.jpg" },
+            { name: "Bar Minn Land ",phone : "09 410 08884", addr : "Super Seven Stars Automobile Showroom Bus Stop", img: "Bar Minn Land.jpg" },
+            { name: "The Peak ",phone : "None", addr : "Shu Myaw Kynn Street ", img: "The Peak.jpg" },
+            { name: "Afterhours", phone : "None", addr : "E Circular Roadd ",img: "Afterhours.jpg" },    
+            { name: "Burma Mini", phone : "None", addr : "Taunggyi ",img:"Burma Mini.jpg " }
+        ]
+
+    },
+    "inle": {
+        background: "inle.jpg",
+        "Hotels & Resorts": [
+            { name: "Sanctum Inle Resort ", phone: "09 252 818 800", addr: "Maing Thuak Village,Inle Lake Nyaung Shwe Township,Intha", img: "Sanctum Resort.jpg" },
+            { name: "Aureum palace hotel and resort inle", phone: "09 44440 7185", addr: "Mine Thauk Village", img: "Aureum Palace Hotel.jpg" },
+            { name: "Hupin Kaung Daing Hotel ", phone: "09 799 425620", addr: "on the west bank of INle lake near Khaung Daing Village ", img: "Hupin Kaung Daing.jpg" },
+            { name: "Golden Island Cottage Nampan Hotel ", phone: "09 521 0182", addr: "in the lake, Nampan Village", img: "Golden Island Cottage.jpg" },
+            { name: "Novotel Inle Lake ", phone: "09 251 041 570 ", addr: "Mine Thauk Village Inle Lake", img: "Novotel Inle.jpg" },
+            { name: "KMA Hotel ", phone: "09 45740 0008", addr: "Maing Thauk Village ", img: "KMA Hotel.jpg" }
+        
+        ],
+
+        "Places to Visit": [
+            { name : "Inle " ,img: "INLE1.jpg" },
+            {name : "Inle " ,img: "INLE2.jpg" },
+            {name : "Inle " ,img: "INLE3.jpg" },
+            {name : "Inle " ,img: "INLE4.jpg" },
+            {name : "Inle " ,img: "INLE5.jpg" },
+            {name : "Inle " ,img: "INLE6.jpg" },
+            {name : "Inle " ,img: "INLE7.jpg" },
+            {name : "Inle " ,img: "INLE8.jpg" }
+           
+
+        ],
+
+        "Restaurants":[
+            { name: "-", phone: "-", addr: "-", img: "-" },
+            { name: "-", phone: "-", addr: "-", img: "-" },
+            { name: "-", phone: "-", addr: "-", img: "-" },
+            { name: "-", phone: "-", addr: "-", img: "-" },
+            { name: "-", phone: "-", addr: "-", img: "-" } 
+
+            
+        ] ,
+
+        "Bars & Entertainment": [
+            { name: "-", phone: "-", addr: "-", img: "-" },
+            { name: "-", phone: "-", addr: "-", img: "-" },
+            { name: "-", phone: "-", addr: "-", img: "-" },
+            { name: "-", phone: "-", addr: "-", img: "-" },
+            { name: "-", phone: "-", addr: "-", img: "-" } 
+
+        ]
+
+    }
+};
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+                document.getElementById('userGreeting').innerText = "Hi! Welcome!";
+                document.getElementById('loginNav').style.display = "none";
+                document.getElementById('signupNav').style.display = "none";
+                document.getElementById('logoutBtn').style.display = "inline-block";
+                document.getElementById('favSection').style.display = "block";
+                loadUserFavorites();
+            } else {
+                document.getElementById('userGreeting').innerText = "";
+                document.getElementById('loginNav').style.display = "inline-block";
+                document.getElementById('signupNav').style.display = "inline-block";
+                document.getElementById('logoutBtn').style.display = "none";
+                document.getElementById('favSection').style.display = "none";
+            }
+        });
+
+        // NEW: Load Favorites from Firestore
+        async function loadUserFavorites() {
+            if (!currentUser) return;
+            const q = query(collection(db, "userFavorites"), where("email", "==", currentUser.email));
+            const querySnapshot = await getDocs(q);
+            const container = document.getElementById('favContainer');
+            container.innerHTML = "";
+            userFavs = [];
+
+            querySnapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                userFavs.push(data.name);
+                const div = document.createElement('div');
+                div.className = "fav-list-item";
+                div.innerHTML = `
+                    <span class="fav-link" onclick="jumpToFavorite('${data.city}', '${data.category}')">${data.name} (${data.city})</span>
+                    <span class="remove-fav" onclick="removeFavorite('${docSnap.id}')">Remove</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        window.jumpToFavorite = (city, category) => {
+            lastSearch = city.toLowerCase();
+            updateBackgrounds(lastSearch);
+            openCategory(category);
+        };
+
+        window.removeFavorite = async (docId) => {
+            await deleteDoc(doc(db, "userFavorites", docId));
+            loadUserFavorites();
+        };
+
+        window.showScreen = function(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        };
+
+        window.handleSearch = function(event) {
+            if (event.key === 'Enter') {
+                const val = document.getElementById('mainSearch').value.toLowerCase().trim();
+                if (val) { lastSearch = val; updateBackgrounds(val); showScreen('resultsPage'); document.getElementById('destinationTitle').innerText = "Welcome to " + val; }
+            }
+        };
+
+        function updateBackgrounds(city) {
+            const bg = cityInfo[city] ? cityInfo[city].background : 'photo_2025-12-23_22-37-31.jpg';
+            document.getElementById('resultsPage').style.backgroundImage = `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('${bg}')`;
+            document.getElementById('placesPage').style.backgroundImage = `linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url('${bg}')`;
+        }
+
+        window.openCategory = function(category) {
+            currentCat = category;
+            const listDiv = document.getElementById('placesList');
+            document.getElementById('placesTitle').innerText = `${category} in ${lastSearch.toUpperCase()}`;
+            listDiv.innerHTML = "";
+            
+
+const data = cityInfo[lastSearch];
+            if (data && data[category]) {
+                data[category].forEach((place) => {
+                    const isSaved = userFavs.includes(place.name);
+                    const card = document.createElement('div');
+                    card.className = 'place-card';
+                    card.innerHTML = `
+                        <img src="${place.img}">
+                        <div class="place-details">
+                            <h3>${place.name}</h3>
+                            <p>📞 ${place.phone}</p><p>📍 ${place.addr}</p>
+                        </div>
+                        <button class="save-btn ${isSaved ? 'saved' : ''}" onclick="savePlace(this, '${place.name}', '${place.phone}', '${place.addr}', '${place.img}')">⭐️</button>
+                    `;
+                    listDiv.appendChild(card);
+                    if (currentUser) card.querySelector('.save-btn').style.display = "block";
+                });
+            }
+            showScreen('placesPage');
+        };
+
+        // NEW: Save Place to Firestore
+        window.savePlace = async function(btn, name, phone, addr, img) {
+            if (!currentUser) return;
+            if (btn.classList.contains('saved')) return alert("Already saved!");
+
+            try {
+                await addDoc(collection(db, "userFavorites"), {
+                    email: currentUser.email,
+                    city: lastSearch,
+                    category: currentCat,
+                    name: name,
+                    phone: phone,
+                    address: addr,
+                    imageUrl: img,
+                    timestamp: new Date()
+                });
+                btn.classList.add('saved');
+                loadUserFavorites();
+                alert("Saved to your list!");
+            } catch (e) { alert("Error: " + e.message); }
+        };
+
+        // Original Auth Logic
+        window.handleSignUp = async () => {
+            const e = document.getElementById('signupEmail').value;
+            const p = document.getElementById('signupPassword').value;
+            try { await createUserWithEmailAndPassword(auth, e, p); alert("Success!"); showScreen('homepage'); } catch(err) { alert(err.message); }
+        };
+        window.handleLogin = async () => {
+            const e = document.getElementById('loginEmail').value;
+            const p = document.getElementById('loginPassword').value;
+            try { await signInWithEmailAndPassword(auth, e, p); alert("Welcome!"); showScreen('homepage'); } catch(err) { alert(err.message); }
+        };
+        window.handleLogout = () => signOut(auth).then(() => { alert("Logged out"); location.reload(); });
+    </script>
+</body>
+</html>
